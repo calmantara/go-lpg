@@ -10,8 +10,15 @@ import (
 const (
 	JSON_FILE_PATH        = "nik.json"         // path to the JSON file containing NIKs
 	IDEMPOTENCY_FILE_PATH = "idempotency.json" // path to the JSON file containing idempotency hashes
-	DAILY_QUOTA_LIMIT     = 3                  // daily quota limit
-	QUOTA_PER_TRANSACTION = 1                  // quota per transaction
+
+	LPG_UUID       = "52bd5bed-d9f9-47b2-9a51-baad3bf08899"
+	CHANNEL_INJECT = "tnp2k"
+
+	DEFAULT_CATEGORY       = "Rumah Tangga"
+	DEFAULT_SOURCE_TYPE_ID = 1
+
+	DAILY_QUOTA_LIMIT     = 3 // daily quota limit
+	QUOTA_PER_TRANSACTION = 1 // quota per transaction
 )
 
 func main() {
@@ -50,6 +57,8 @@ func main() {
 	}
 
 	for _, nik := range data {
+		time.Sleep(5 * time.Second)
+
 		if quota <= 0 {
 			fmt.Println("Daily quota limit reached.")
 
@@ -57,12 +66,11 @@ func main() {
 		}
 
 		// set idempotency
-		idempotency = append(idempotency, nik)
-		hash[nik] = true
-
 		if hash[nik] {
 			continue // skip if already processed
 		}
+		idempotency = append(idempotency, nik)
+		hash[nik] = true
 
 		// check nik
 		verifyNik, err := verifyNIK(token, nik)
@@ -71,7 +79,7 @@ func main() {
 
 			continue
 		}
-		_ = verifyNik // use the verifyNik response if needed
+		time.Sleep(time.Second)
 
 		// check quota by family id
 		quota, err := getCustomerQuota(token, nik, verifyNik.FamilyIDEncrypted)
@@ -80,6 +88,7 @@ func main() {
 
 			continue
 		}
+		time.Sleep(time.Second)
 
 		if quota.Daily < DAILY_QUOTA_LIMIT {
 			fmt.Printf("Skipping NIK due to insufficient daily quota. NIK: %s\n", nik)
@@ -87,7 +96,31 @@ func main() {
 			continue
 		}
 
-		time.Sleep(5 * time.Second) // wait 5 seconds before each request
+		// generate transaction
+		transaction, err := createTransaction(token, TransactionRequest{
+			Products: []ProductOrder{
+				{
+					ProductID: LPG_UUID,
+					Quantity:  QUOTA_PER_TRANSACTION,
+				},
+			},
+			Subsidi: Subsidi{
+				Nik:               nik,
+				FamilyIDEncrypted: verifyNik.FamilyIDEncrypted,
+				Category:          DEFAULT_CATEGORY,
+				Nama:              verifyNik.Name,
+				ChannelInject:     CHANNEL_INJECT,
+				SourceTypeID:      DEFAULT_SOURCE_TYPE_ID,
+			},
+			Token: verifyNik.Token,
+		})
+		time.Sleep(time.Second)
+		if err != nil {
+			fmt.Println("Error creating transaction:", err)
+
+			continue
+		}
+		fmt.Printf("Transaction created successfully for NIK: %s, Transaction ID: %s\n", nik, transaction.TransactionID)
 	}
 }
 

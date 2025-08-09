@@ -63,3 +63,26 @@ type QuotaRemaining struct {
 	All     int `json:"all"`
 	Family  int `json:"family"`
 }
+
+type TransactionRequest struct {
+	Products []ProductOrder `json:"products"`
+	Subsidi  Subsidi        `json:"subsidi"`
+	Token    string         `json:"token"`
+}
+type ProductOrder struct {
+	ProductID string `json:"productId"`
+	Quantity  int    `json:"quantity"`
+}
+type Subsidi struct {
+	Nik               string `json:"nik"`
+	FamilyIDEncrypted string `json:"familyIdEncrypted"`
+	Category          string `json:"category"`
+	Nama              string `json:"nama"`
+	ChannelInject     string `json:"channelInject"`
+	SourceTypeID      int    `json:"sourceTypeId"`
+}
+
+type TransactionResponse struct {
+	TransactionID      string `json:"transactionId"`
+	TransactionUniqKey string `json:"transactionUniqKey"`
+}
