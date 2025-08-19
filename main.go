@@ -57,7 +57,7 @@ func main() {
 	}
 
 	for _, nik := range data {
-		time.Sleep(5 * time.Second)
+		time.Sleep(7 * time.Second)
 
 		if quota <= 0 {
 			fmt.Println("Daily quota limit reached.")
@@ -71,6 +71,7 @@ func main() {
 		}
 		idempotency = append(idempotency, nik)
 		hash[nik] = true
+		time.Sleep(3 * time.Second)
 
 		// check nik
 		verifyNik, err := verifyNIK(token, nik)
@@ -79,18 +80,18 @@ func main() {
 
 			continue
 		}
-		time.Sleep(time.Second)
+		time.Sleep(3 * time.Second)
 
 		// check quota by family id
-		quota, err := getCustomerQuota(token, nik, verifyNik.FamilyIDEncrypted)
+		customerQuota, err := getCustomerQuota(token, nik, verifyNik.FamilyIDEncrypted)
 		if err != nil {
 			fmt.Println("Error fetching quota remaining:", err)
 
 			continue
 		}
-		time.Sleep(time.Second)
+		time.Sleep(3 * time.Second)
 
-		if quota.Daily < DAILY_QUOTA_LIMIT {
+		if customerQuota.Daily < DAILY_QUOTA_LIMIT {
 			fmt.Printf("Skipping NIK due to insufficient daily quota. NIK: %s\n", nik)
 
 			continue
@@ -114,13 +115,14 @@ func main() {
 			},
 			Token: verifyNik.Token,
 		})
-		time.Sleep(time.Second)
+		time.Sleep(3 * time.Second)
 		if err != nil {
 			fmt.Println("Error creating transaction:", err)
 
 			continue
 		}
 		fmt.Printf("Transaction created successfully for NIK: %s, Transaction ID: %s\n", nik, transaction.TransactionID)
+		quota -= QUOTA_PER_TRANSACTION
 	}
 }
 
